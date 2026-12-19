@@ -11,8 +11,9 @@
 2. **绝不**把 VNC（`5901`）、SOCKS5（`1080`）、HTTP（`8888`）绑定到 `0.0.0.0` 或公网，**所有端口映射必须前缀 `127.0.0.1:`**。
 3. **绝不**读取、打印、上传任何真实私钥、密码、API Key、订阅链接、用户本地绝对隐私路径。
 4. 修改任何用户代理配置（`shared_preferences.json`、`database.sqlite`、`config.yaml`、`profiles/*.yaml`）前，**必须先做同目录备份**。
-5. 需要用户扫码、输验证码或手动授权时，**立即把窗口唤到前台并暂停等待用户**，不要尝试绕过认证。
-6. 删除旧容器或缓存前先确认无进程占用；本地清理优先移入回收站。
+5. **不要粗暴杀掉用户的 FlClash**：排查死循环或需要临时直连登录 VPN 网关时，优先提示用户在 FlClash 界面里**临时关闭覆写脚本**，避免中断其他正常代理流量。
+6. 需要用户扫码、输验证码或手动授权时，**立即把窗口唤到前台并暂停等待用户**，不要尝试绕过认证。
+7. 删除旧容器或缓存前先确认无进程占用；本地清理优先移入回收站。
 
 ---
 
@@ -68,7 +69,7 @@
    ```bash
    docker exec <name> sh -c "timeout 6 openssl s_client -connect <vpn-host>:<port> -servername <vpn-host> </dev/null 2>&1 | head -n 6"
    ```
-   - 必须看到 `verify return:1`。若超时，先查第 4 步的 VPN 网关 `DIRECT` 规则是否缺失！
+   - 必须看到 `verify return:1`。若超时，先让用户在 FlClash 里**临时关闭覆写脚本**（无需退出或杀掉 FlClash），并补上第 4 步的 VPN 网关 `DIRECT` 规则！
 2. 在容器 `DISPLAY=:1` 启动 Chromium 打开登录页：
    ```bash
    docker exec -d -e DISPLAY=:1 <name> /usr/local/bin/chromium-launcher https://<vpn-host>:<port>
@@ -106,7 +107,7 @@
      - `networkProps.bypassPrivateRoute = false`（并从 `bypassDomain` 移除 `10.*`）
      - `patchClashConfig.tun.route-exclude-address` 中仅移除 `10.0.0.0/8`（保留 `127.0.0.0/8`、`169.254.0.0/16`、`172.16.0.0/12`、`192.168.0.0/16`、`224.0.0.0/4`）
      - `patchClashConfig.hosts` 填入 `<internal-domain>: <internal-ipv4>`，`dns.use-hosts = true`
-   - 提醒用户重启 FlClash（或在改库前退出 FlClash，改完再启动）。
+   - 提醒用户在 FlClash 界面里**重新开启/切换覆写脚本**使其生效（无需杀掉进程）。
 5. **验收 gate D — 宿主机裸 `curl` 通过 TUN**：
    ```bash
    curl.exe --ssl-no-revoke -sS -o NUL -w "TUN=%{http_code} IP=%{remote_ip} TIME=%{time_total}s\n" \
@@ -134,7 +135,7 @@
 | 容器 `Up` 但无 `aTrustTray` 进程 | `start.sh` 卡在裸 `wait` | 将裸 `wait` 改为 `sleep 4` |
 | 核心服务报错 + 高 CPU | `/etc`/`/usr`/`/usr/share` 权限为 `0700` | 执行第 2.4 步 `chmod 755` |
 | `bind 54631` 权限错误 | Windows Hyper-V 保留端口段 | 改为 `127.0.0.1:15463:54631` |
-| 登录页无限转圈后超时 | FlClash 把 VPN 网关抓回容器（死循环） | 将 VPN 网关域名与 IP 置顶设 `DIRECT` |
+| 登录页无限转圈后超时 | FlClash 把 VPN 网关抓回容器（死循环） | 先**关闭覆写脚本**完成登录（无需杀 FlClash），再将 VPN 网关域名与 IP 置顶设 `DIRECT` |
 | `curl` 走 `7890` 通、走 TUN 超时 | FlClash `bypassPrivateRoute` 排除了 `10.0.0.0/8` | 关闭 `bypassPrivateRoute` 并从排除列表移除 `10.0.0.0/8` |
 | `ping` 超时但网页秒开 | SOCKS5 不转发 ICMP | 正常现象，改用 HTTP/TCP 探测 |
 | SSH 偶发 `kex_exchange_identification` | SOCKS5 `ProxyCommand` 吞掉粘包 banner | 替换为本仓库 `scripts/socks5-proxycmd.cjs` |
@@ -148,4 +149,4 @@
 1. 容器状态（名称、端口、`aTrustCore` 是否以 `sangfor` 存活、`utun7` 是否已获内网 IP）。
 2. 宿主机裸 `curl` 实测结果（HTTP 状态码、解析 IP、耗时）。
 3. 改动的文件与备份路径。
-4. 是否仍需人工操作（如扫码、重启 FlClash 或执行 `wsl --shutdown`）。
+4. 是否仍需人工操作（如扫码、开关 FlClash 覆写脚本或执行 `wsl --shutdown`）。

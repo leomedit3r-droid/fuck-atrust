@@ -54,6 +54,7 @@ docker run -d --name atrust \
 
 1. 用 VNC 客户端（TigerVNC / RealVNC / TightVNC 免安装提取版）连接 `127.0.0.1:5901`。
 2. 在容器桌面打开 Chromium 访问 `https://vpn.example.edu.cn:8443` 扫码登录。
+   - **提示**：若尚未配置 VPN 网关 `DIRECT` 规则，**不需要退出或杀掉 FlClash**——直接在 FlClash 界面里**临时关闭该覆写脚本**，扫完码再重新打开即可。
 3. 登录成功后可随时关闭 VNC 窗口，容器内的 `utun7` 隧道会继续保持运行。
 
 > **开源替代方案**：如果你的服务端开启了 `auth/psw`（账号密码）、`auth/cas` 或 `auth/smsCheckCode`（短信验证码），且没开强终端检测，也可以直接试试 Go 写的 [zju-connect](https://github.com/Mythologyli/zju-connect)（`-protocol atrust`），连 Docker 都不用开。若仅支持钉钉/手机扫码（`auth/dingtalk` / `auth/qrcode`），则必须走容器内的官方客户端。
@@ -126,7 +127,8 @@ ssh -N \
 ### 坑 7：重启后登录页面无限转圈（鸡生蛋死循环）
 - **现象**：第一次登录正常；配完 FlClash 分流规则后，下次打开 `https://vpn.example.edu.cn:8443` 无限转圈然后连接失败。
 - **原因**：`DOMAIN-SUFFIX,example.edu.cn,aTrust-Docker` 把 **VPN 登录网关本身**也抓回了容器 `127.0.0.1:1080`，形成死循环。
-- **修复**：把 VPN 网关域名和 IP 的 `DIRECT` 规则置顶放在 `DOMAIN-SUFFIX` **前面**：
+- **临时绕过（不断外网）**：**不需要杀掉或退出 FlClash**，直接在 FlClash 界面里**关闭覆写脚本**，扫码登录成功后再重新启用即可。
+- **永久修复**：把 VPN 网关域名和 IP 的 `DIRECT` 规则置顶放在 `DOMAIN-SUFFIX` **前面**：
   ```yaml
   - DOMAIN,vpn.example.edu.cn,DIRECT
   - IP-CIDR,203.0.113.10/32,DIRECT,no-resolve
