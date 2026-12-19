@@ -1,0 +1,24 @@
+services:
+  atrust:
+    image: hagb/docker-atrust
+    container_name: atrust-fixed
+    restart: unless-stopped
+    devices:
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.conf.default.route_localnet=1
+    shm_size: 256m
+    environment:
+      - PASSWORD=change_me   # 建议不超过 8 位
+      - URLWIN=1             # 唤起浏览器登录时弹窗显示链接
+      # - PING_ADDR=10.x.x.x # 可选：内网可达 IP，定时保活
+      # - PING_INTERVAL=200  # 可选：保活间隔（秒）
+    ports:
+      - "127.0.0.1:5901:5901"    # VNC 图形界面（仅本机）
+      - "127.0.0.1:1080:1080"    # SOCKS5 代理（仅本机）
+      - "127.0.0.1:8888:8888"    # HTTP 代理（仅本机）
+      - "127.0.0.1:15463:54631"  # Web 登录回调（避开 Windows Hyper-V 保留端口）
+    volumes:
+      - ./.atrust-data:/root     # 持久化配置与设备状态
